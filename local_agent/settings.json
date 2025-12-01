@@ -1,0 +1,54 @@
+{
+  "company": {
+    "api_key": "",
+    "cloud_url": "http://127.0.0.1:8000"
+  },
+  
+  "camera": {
+    "source_type": "webcam",
+    "webcam_index": 0,
+    "ip_url": "rtsp://admin:password@192.168.1.100:554/stream1",
+    "video_path": "",
+    "fallback_webcam": true,
+    "reconnect_attempts": 3,
+    "reconnect_delay": 2
+  },
+  
+  "recognition": {
+    "confidence_threshold": 0.75,
+    "model_name": "Facenet",
+    "detector_backend": "opencv",
+    "frame_skip": 3,
+    "cooldown_minutes": 0.5
+  },
+  
+  "sync": {
+    "check_interval_seconds": 30,
+    "retry_attempts": 3,
+    "offline_mode_enabled": true,
+    "heartbeat_interval_minutes": 5,
+    "auto_sync_on_start": true
+  },
+  
+  "agent": {
+    "device_name": "PC-Reception",
+    "device_id": "",
+    "enable_gui": true,
+    "enable_sound": true,
+    "log_level": "INFO"
+  },
+  
+  "display": {
+    "show_fps": true,
+    "show_confidence": true,
+    "window_width": 1280,
+    "window_height": 720
+  },
+  
+  "advanced": {
+    "verify_ssl": true,
+    "timeout_seconds": 10,
+    "cleanup_days": 30,
+    "max_batch_size": 100
+  }
+}
