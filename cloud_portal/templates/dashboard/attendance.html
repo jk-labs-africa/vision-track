@@ -1,0 +1,135 @@
+{% extends "dashboard/base.html" %}
+
+{% block title %}Présences - VisionTrack{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div>
+        <h1 class="text-3xl font-bold">Présences</h1>
+        <p class="text-base-content/60 mt-1">Historique des pointages</p>
+    </div>
+    
+    <!-- Filtres et Export -->
+    <div class="card bg-base-100 shadow-xl">
+        <div class="card-body">
+            <div class="flex flex-wrap gap-4 items-end">
+                <form method="get" class="flex flex-wrap gap-4 flex-1" id="filterForm">
+                    <div class="form-control">
+                        <label class="label"><span class="label-text">Date début</span></label>
+                        <input type="date" name="start_date" value="{{ start_date }}" class="input input-bordered" />
+                    </div>
+                    
+                    <div class="form-control">
+                        <label class="label"><span class="label-text">Date fin</span></label>
+                        <input type="date" name="end_date" value="{{ end_date }}" class="input input-bordered" />
+                    </div>
+                    
+                    <div class="form-control flex-1 min-w-[200px]">
+                        <label class="label"><span class="label-text">Employé</span></label>
+                        <select name="employee" class="select select-bordered">
+                            <option value="">Tous les employés</option>
+                            {% for emp in employees %}
+                                <option value="{{ emp.employee_id }}" {% if employee_filter == emp.employee_id %}selected{% endif %}>
+                                    {{ emp.full_name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="form-control">
+                        <button type="submit" class="btn btn-primary">Filtrer</button>
+                    </div>
+                </form>
+                
+                <!-- Boutons d'export -->
+                <div class="flex gap-2">
+                    <a href="{% url 'dashboard:export_csv' %}?{{ request.GET.urlencode }}" class="btn btn-success gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        CSV
+                    </a>
+                    <a href="{% url 'dashboard:export_pdf' %}?{{ request.GET.urlencode }}" class="btn btn-error gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                        </svg>
+                        PDF
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Tableau des présences -->
+    <div class="card bg-base-100 shadow-xl">
+        <div class="card-body">
+            <div class="overflow-x-auto">
+                <table class="table table-zebra">
+                    <thead>
+                        <tr>
+                            <th>Employé</th>
+                            <th>Type</th>
+                            <th>Date</th>
+                            <th>Heure</th>
+                            <th>Statut</th>
+                            <th>Confiance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for attendance in attendance_list %}
+                        <tr>
+                            <td>
+                                <div class="flex items-center gap-3">
+                                    <div class="avatar">
+                                        <div class="mask mask-squircle w-10 h-10">
+                                            {% if attendance.employee.photo %}
+                                                <img src="{{ attendance.employee.photo.url }}" alt="{{ attendance.employee.full_name }}" />
+                                            {% else %}
+                                                <div class="bg-neutral text-neutral-content flex items-center justify-center w-full h-full">
+                                                    <span>{{ attendance.employee.full_name.0 }}</span>
+                                                </div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div class="font-bold">{{ attendance.employee.full_name }}</div>
+                                        <div class="text-xs opacity-50">{{ attendance.employee.employee_id }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                {% if attendance.attendance_type == 'ENTRY' %}
+                                    <span class="badge badge-success">Entrée</span>
+                                {% else %}
+                                    <span class="badge badge-warning">Sortie</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ attendance.timestamp|date:"d/m/Y" }}</td>
+                            <td class="font-mono">{{ attendance.timestamp|date:"H:i:s" }}</td>
+                            <td>
+                                {% if attendance.status == 'NORMAL' %}
+                                    <span class="badge badge-success">Normal</span>
+                                {% elif attendance.status == 'LATE' %}
+                                    <span class="badge badge-warning">Retard</span>
+                                {% else %}
+                                    <span class="badge badge-error">Absent</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="badge badge-outline">{{ attendance.confidence|floatformat:2 }}</div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center text-base-content/60 py-8">
+                                Aucune présence pour ces critères
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

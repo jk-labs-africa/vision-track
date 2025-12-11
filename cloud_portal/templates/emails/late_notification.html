@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Retard détecté</title>
+    <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+        .header { background: #f59e0b; color: white; padding: 20px; text-align: center; }
+        .content { padding: 20px; background: #f9f9f9; }
+        .info-box { background: white; border: 2px solid #f59e0b; padding: 15px; margin: 20px 0; }
+        .delay-badge { background: #f59e0b; color: white; padding: 5px 15px; border-radius: 5px; font-size: 18px; font-weight: bold; }
+        .button { display: inline-block; background: #f59e0b; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; margin: 10px 0; }
+        .footer { text-align: center; padding: 20px; color: #666; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>⏰ Retard Détecté</h1>
+    </div>
+    
+    <div class="content">
+        <h2>Bonjour,</h2>
+        
+        <p>Un retard a été détecté dans votre entreprise <strong>{{ company.name }}</strong>.</p>
+        
+        <div class="info-box">
+            <h3>Informations du retard</h3>
+            <p>
+                <strong>Employé :</strong> {{ employee.full_name }}<br>
+                <strong>Matricule :</strong> {{ employee.employee_id }}<br>
+                <strong>Date :</strong> {{ attendance.timestamp|date:"d/m/Y" }}<br>
+                <strong>Heure prévue :</strong> {{ expected_time|time:"H:i" }}<br>
+                <strong>Heure d'arrivée :</strong> {{ arrival_time|time:"H:i" }}<br>
+            </p>
+            <p style="text-align: center; margin-top: 15px;">
+                <span class="delay-badge">Retard : {{ delay_minutes }} minutes</span>
+            </p>
+        </div>
+        
+        <p><strong>Actions possibles :</strong></p>
+        <ul>
+            <li>Consulter l'historique des retards de cet employé</li>
+            <li>Contacter l'employé pour connaître la raison du retard</li>
+            <li>Mettre en place des mesures si les retards sont récurrents</li>
+        </ul>
+        
+        <div style="text-align: center;">
+            <a href="{{ dashboard_url }}" class="button">Accéder au Dashboard</a>
+        </div>
+        
+        <p style="margin-top: 30px; color: #666; font-size: 14px;">
+            <em>Cette notification a été générée automatiquement par VisionTrack.<br>
+            Les retards inférieurs à 15 minutes ne génèrent pas d'alerte.</em>
+        </p>
+    </div>
+    
+    <div class="footer">
+        <p>© 2025 VisionTrack - Système de pointage par reconnaissance faciale</p>
+    </div>
+</body>
+</html>

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}VisionTrack{% endblock %}</title>
+    
+    <!-- Tailwind CSS + DaisyUI via CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.14/dist/full.min.css" rel="stylesheet" type="text/css" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Icônes Heroicons -->
+    <script src="https://unpkg.com/@heroicons/react@2.1.1/24/outline"></script>
+    
+    <!-- Alpine.js pour interactivité -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    
+    <style>
+        [x-cloak] { display: none !important; }
+    </style>
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="bg-base-200">
+    {% block body %}
+    <!-- Contenu principal -->
+    {% endblock %}
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

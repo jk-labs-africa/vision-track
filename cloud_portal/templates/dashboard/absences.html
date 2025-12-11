@@ -1,0 +1,253 @@
+{% extends "dashboard/base.html" %}
+
+{% block title %}Absences - VisionTrack{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8">
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-3xl font-bold">📅 Gestion des Absences</h1>
+    </div>
+
+    <!-- Filtres -->
+    <div class="card bg-base-100 shadow-xl mb-6">
+        <div class="card-body">
+            <h2 class="card-title">Filtres</h2>
+            <form method="GET" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text">Date début</span>
+                    </label>
+                    <input type="date" name="start_date" value="{{ request.GET.start_date }}" 
+                           class="input input-bordered">
+                </div>
+                
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text">Date fin</span>
+                    </label>
+                    <input type="date" name="end_date" value="{{ request.GET.end_date }}" 
+                           class="input input-bordered">
+                </div>
+                
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text">Employé</span>
+                    </label>
+                    <select name="employee" class="select select-bordered">
+                        <option value="">Tous les employés</option>
+                        {% for employee in employees %}
+                        <option value="{{ employee.id }}" 
+                                {% if request.GET.employee == employee.id|stringformat:"s" %}selected{% endif %}>
+                            {{ employee.full_name }} ({{ employee.employee_id }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text">Statut</span>
+                    </label>
+                    <select name="status" class="select select-bordered">
+                        <option value="">Tous les statuts</option>
+                        <option value="ABSENT" {% if request.GET.status == "ABSENT" %}selected{% endif %}>
+                            Non justifiée
+                        </option>
+                        <option value="CONGE" {% if request.GET.status == "CONGE" %}selected{% endif %}>
+                            Congé
+                        </option>
+                        <option value="MALADIE" {% if request.GET.status == "MALADIE" %}selected{% endif %}>
+                            Maladie
+                        </option>
+                        <option value="AUTRE" {% if request.GET.status == "AUTRE" %}selected{% endif %}>
+                            Autre
+                        </option>
+                    </select>
+                </div>
+                
+                <div class="form-control">
+                    <label class="label">&nbsp;</label>
+                    <button type="submit" class="btn btn-primary">
+                        🔍 Filtrer
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Statistiques -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        <div class="stat bg-base-100 shadow-xl rounded-lg">
+            <div class="stat-title">Total Absences</div>
+            <div class="stat-value text-error">{{ stats.total }}</div>
+            <div class="stat-desc">Sur la période sélectionnée</div>
+        </div>
+        
+        <div class="stat bg-base-100 shadow-xl rounded-lg">
+            <div class="stat-title">Non justifiées</div>
+            <div class="stat-value text-warning">{{ stats.non_justifiees }}</div>
+            <div class="stat-desc">{{ stats.percent_non_justifiees }}%</div>
+        </div>
+        
+        <div class="stat bg-base-100 shadow-xl rounded-lg">
+            <div class="stat-title">Congés</div>
+            <div class="stat-value text-info">{{ stats.conges }}</div>
+            <div class="stat-desc">{{ stats.percent_conges }}%</div>
+        </div>
+        
+        <div class="stat bg-base-100 shadow-xl rounded-lg">
+            <div class="stat-title">Maladie</div>
+            <div class="stat-value text-success">{{ stats.maladies }}</div>
+            <div class="stat-desc">{{ stats.percent_maladies }}%</div>
+        </div>
+    </div>
+
+    <!-- Liste des absences -->
+    <div class="card bg-base-100 shadow-xl">
+        <div class="card-body">
+            <h2 class="card-title">Liste des Absences</h2>
+            
+            {% if absences %}
+            <div class="overflow-x-auto">
+                <table class="table table-zebra w-full">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Employé</th>
+                            <th>Matricule</th>
+                            <th>Statut</th>
+                            <th>Justification</th>
+                            <th>Notifié</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for absence in absences %}
+                        <tr>
+                            <td>{{ absence.date|date:"d/m/Y" }}</td>
+                            <td>
+                                <div class="flex items-center space-x-3">
+                                    {% if absence.employee.photo %}
+                                    <div class="avatar">
+                                        <div class="mask mask-squircle w-12 h-12">
+                                            <img src="{{ absence.employee.photo.url }}" alt="{{ absence.employee.full_name }}">
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                    <div>
+                                        <div class="font-bold">{{ absence.employee.full_name }}</div>
+                                        <div class="text-sm opacity-50">{{ absence.employee.position|default:"N/A" }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>{{ absence.employee.employee_id }}</td>
+                            <td>
+                                {% if absence.status == "ABSENT" %}
+                                <span class="badge badge-error">Non justifiée</span>
+                                {% elif absence.status == "CONGE" %}
+                                <span class="badge badge-info">Congé</span>
+                                {% elif absence.status == "MALADIE" %}
+                                <span class="badge badge-success">Maladie</span>
+                                {% else %}
+                                <span class="badge badge-warning">{{ absence.get_status_display }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if absence.justification %}
+                                <span class="text-sm">{{ absence.justification|truncatewords:10 }}</span>
+                                {% else %}
+                                <span class="text-gray-400">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if absence.notified %}
+                                <span class="badge badge-success">✓ {{ absence.notified_at|date:"d/m H:i" }}</span>
+                                {% else %}
+                                <span class="badge badge-ghost">Non</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <button onclick="editAbsence({{ absence.id }})" class="btn btn-sm btn-primary">
+                                    ✏️ Justifier
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Pagination -->
+            {% if absences.has_other_pages %}
+            <div class="flex justify-center mt-6">
+                <div class="btn-group">
+                    {% if absences.has_previous %}
+                    <a href="?page={{ absences.previous_page_number }}&{{ query_params }}" class="btn">«</a>
+                    {% endif %}
+                    
+                    {% for num in absences.paginator.page_range %}
+                    {% if absences.number == num %}
+                    <a class="btn btn-active">{{ num }}</a>
+                    {% elif num > absences.number|add:-3 and num < absences.number|add:3 %}
+                    <a href="?page={{ num }}&{{ query_params }}" class="btn">{{ num }}</a>
+                    {% endif %}
+                    {% endfor %}
+                    
+                    {% if absences.has_next %}
+                    <a href="?page={{ absences.next_page_number }}&{{ query_params }}" class="btn">»</a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+            
+            {% else %}
+            <div class="text-center py-12">
+                <p class="text-gray-500 text-lg">Aucune absence trouvée</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Modal pour justifier une absence -->
+<dialog id="edit_modal" class="modal">
+    <form method="POST" action="{% url 'dashboard:justify_absence' %}" class="modal-box">
+        {% csrf_token %}
+        <input type="hidden" name="absence_id" id="absence_id">
+        
+        <h3 class="font-bold text-lg mb-4">Justifier l'absence</h3>
+        
+        <div class="form-control mb-4">
+            <label class="label">
+                <span class="label-text">Statut</span>
+            </label>
+            <select name="status" class="select select-bordered" required>
+                <option value="ABSENT">Non justifiée</option>
+                <option value="CONGE">Congé</option>
+                <option value="MALADIE">Maladie</option>
+                <option value="AUTRE">Autre</option>
+            </select>
+        </div>
+        
+        <div class="form-control mb-4">
+            <label class="label">
+                <span class="label-text">Justification</span>
+            </label>
+            <textarea name="justification" class="textarea textarea-bordered" rows="3" 
+                      placeholder="Raison de l'absence..."></textarea>
+        </div>
+        
+        <div class="modal-action">
+            <button type="button" onclick="edit_modal.close()" class="btn">Annuler</button>
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+        </div>
+    </form>
+</dialog>
+
+<script>
+function editAbsence(absenceId) {
+    document.getElementById('absence_id').value = absenceId;
+    edit_modal.showModal();
+}
+</script>
+{% endblock %}
