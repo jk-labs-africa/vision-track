@@ -297,22 +297,7 @@
         oscillator.stop(audioContext.currentTime + 0.3);
     }
     
-    // Simulation d'activité pour la démo (à retirer en production)
-    // Dans un vrai système, cela viendrait via WebSocket ou polling
-    function simulateActivity() {
-        if (isRunning && Math.random() > 0.7) {
-            const names = ['Jean Dupont', 'Marie Martin', 'Pierre Durand', 'Sophie Bernard'];
-            const types = ['Entrée', 'Sortie'];
-            const statuses = ['success', 'warning'];
-            
-            addActivity(
-                names[Math.floor(Math.random() * names.length)],
-                types[Math.floor(Math.random() * types.length)],
-                statuses[Math.floor(Math.random() * statuses.length)]
-            );
-        }
-    }
-    
-    setInterval(simulateActivity, 10000);
+    // La fonction de simulation a été retirée
+    // Les activités réelles viendront via le système de reconnaissance faciale
 </script>
 {% endblock %}

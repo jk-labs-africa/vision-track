@@ -3,7 +3,6 @@ Moteur de reconnaissance faciale en temps réel avec OpenCV et DeepFace
 """
 import cv2
 import numpy as np
-from cvzone.FaceDetectionModule import FaceDetector
 from deepface import DeepFace
 from django.conf import settings
 from datetime import datetime, timedelta
@@ -22,7 +21,8 @@ class FaceRecognitionEngine:
     
     def __init__(self):
         """Initialise le moteur de reconnaissance"""
-        self.detector = FaceDetector(minDetectionCon=settings.FACE_DETECTION_CONFIDENCE)
+        # Utilisation de Haar Cascade d'OpenCV (plus stable que cvzone/mediapipe)
+        self.face_cascade = cv2.CascadeClassifier(cv2.data.haarcascades + 'haarcascade_frontalface_default.xml')
         self.model_name = settings.DEEPFACE_MODEL
         self.detector_backend = settings.DEEPFACE_DETECTOR
         self.threshold = settings.FACE_RECOGNITION_THRESHOLD
@@ -138,15 +138,21 @@ class FaceRecognitionEngine:
         """
         detections = []
         
-        # Détection des visages avec cvzone
-        frame, bboxs = self.detector.findFaces(frame, draw=False)
+        # Convertir en niveaux de gris pour la détection
+        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
         
-        if not bboxs:
+        # Détection des visages avec Haar Cascade
+        faces = self.face_cascade.detectMultiScale(
+            gray,
+            scaleFactor=1.1,
+            minNeighbors=5,
+            minSize=(50, 50)
+        )
+        
+        if len(faces) == 0:
             return frame, detections
         
-        for bbox in bboxs:
-            x, y, w, h = bbox['bbox']
-            
+        for (x, y, w, h) in faces:
             # Extraire la région du visage avec un peu de marge
             margin = 20
             y1 = max(0, y - margin)
@@ -169,7 +175,7 @@ class FaceRecognitionEngine:
                         detections.append({
                             'employee': employee,
                             'confidence': confidence,
-                            'bbox': bbox
+                            'bbox': {'x': x, 'y': y, 'w': w, 'h': h}
                         })
                         
                         # Dessiner le rectangle et le nom
