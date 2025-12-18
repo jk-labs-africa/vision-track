@@ -1,0 +1,178 @@
+{% extends 'base.html' %}
+
+{% block title %}Nouvel employé - VisionTrack{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+    <!-- Header -->
+    <div class="flex items-center gap-4">
+        <a href="{% url 'employees_list' %}" class="btn btn-circle btn-ghost">
+            <i class="fas fa-arrow-left"></i>
+        </a>
+        <div>
+            <h1 class="text-3xl font-bold text-base-content">Nouvel employé</h1>
+            <p class="text-base-content/60 mt-1">Ajouter un employé avec photo de référence</p>
+        </div>
+    </div>
+    
+    <!-- Formulaire -->
+    <div class="card bg-base-100 shadow-xl">
+        <div class="card-body">
+            <form method="post" enctype="multipart/form-data" class="space-y-6">
+                {% csrf_token %}
+                
+                <!-- Informations personnelles -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="form-control">
+                        <label class="label">
+                            <span class="label-text font-semibold">Identifiant employé *</span>
+                        </label>
+                        <input 
+                            type="text" 
+                            name="employee_id" 
+                            placeholder="EMP001"
+                            class="input input-bordered" 
+                            required 
+                        />
+                    </div>
+                    
+                    <div class="form-control">
+                        <label class="label">
+                            <span class="label-text font-semibold">Email *</span>
+                        </label>
+                        <input 
+                            type="email" 
+                            name="email" 
+                            placeholder="prenom.nom@entreprise.com"
+                            class="input input-bordered" 
+                            required 
+                        />
+                    </div>
+                    
+                    <div class="form-control">
+                        <label class="label">
+                            <span class="label-text font-semibold">Prénom *</span>
+                        </label>
+                        <input 
+                            type="text" 
+                            name="first_name" 
+                            placeholder="Jean"
+                            class="input input-bordered" 
+                            required 
+                        />
+                    </div>
+                    
+                    <div class="form-control">
+                        <label class="label">
+                            <span class="label-text font-semibold">Nom *</span>
+                        </label>
+                        <input 
+                            type="text" 
+                            name="last_name" 
+                            placeholder="Dupont"
+                            class="input input-bordered" 
+                            required 
+                        />
+                    </div>
+                    
+                    <div class="form-control md:col-span-2">
+                        <label class="label">
+                            <span class="label-text font-semibold">Téléphone</span>
+                        </label>
+                        <input 
+                            type="tel" 
+                            name="phone" 
+                            placeholder="+33 6 12 34 56 78"
+                            class="input input-bordered" 
+                        />
+                    </div>
+                </div>
+                
+                <div class="divider"></div>
+                
+                <!-- Photo de référence -->
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text font-semibold">Photo de référence *</span>
+                        <span class="label-text-alt text-warning">
+                            <i class="fas fa-info-circle"></i>
+                            Image claire du visage, de face, bonne luminosité
+                        </span>
+                    </label>
+                    
+                    <div class="flex items-center gap-4">
+                        <div id="preview-container" class="avatar">
+                            <div class="w-32 rounded-full ring ring-primary ring-offset-base-100 ring-offset-2">
+                                <div class="bg-base-300 flex items-center justify-center h-full">
+                                    <i class="fas fa-camera text-4xl text-base-content/40"></i>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="flex-1">
+                            <input 
+                                type="file" 
+                                name="photo_reference" 
+                                accept="image/jpeg,image/jpg,image/png"
+                                class="file-input file-input-bordered file-input-primary w-full" 
+                                required
+                                id="photo-input"
+                            />
+                            <div class="label">
+                                <span class="label-text-alt">Formats acceptés: JPG, PNG (max 5MB)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Instructions -->
+                <div class="alert alert-info">
+                    <i class="fas fa-lightbulb text-2xl"></i>
+                    <div>
+                        <h3 class="font-bold">Conseils pour une bonne photo</h3>
+                        <div class="text-sm mt-1">
+                            <ul class="list-disc list-inside space-y-1">
+                                <li>Visage de face, regard vers la caméra</li>
+                                <li>Bonne luminosité, pas de contre-jour</li>
+                                <li>Pas de lunettes de soleil ou masque</li>
+                                <li>Expression neutre</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Actions -->
+                <div class="card-actions justify-end gap-2 pt-4">
+                    <a href="{% url 'employees_list' %}" class="btn btn-ghost">
+                        <i class="fas fa-times mr-2"></i>
+                        Annuler
+                    </a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save mr-2"></i>
+                        Créer l'employé
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Prévisualisation de l'image
+    document.getElementById('photo-input').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const preview = document.getElementById('preview-container');
+                preview.innerHTML = `
+                    <div class="w-32 rounded-full ring ring-primary ring-offset-base-100 ring-offset-2">
+                        <img src="${e.target.result}" alt="Preview" />
+                    </div>
+                `;
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+</script>
+{% endblock %}

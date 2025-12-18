@@ -1,0 +1,222 @@
+{% extends 'base.html' %}
+
+{% block title %}Tableau de bord - VisionTrack{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="flex justify-between items-center">
+        <div>
+            <h1 class="text-3xl font-bold text-base-content">Tableau de bord</h1>
+            <p class="text-base-content/60 mt-1">Vue d'ensemble des pointages</p>
+        </div>
+        <div class="text-right">
+            <div class="text-sm text-base-content/60">{{ request.user.username }}</div>
+            <div class="text-lg font-semibold" id="current-time"></div>
+        </div>
+    </div>
+    
+    <!-- Statistiques principales -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Employés présents -->
+        <div class="stats shadow bg-primary text-primary-content">
+            <div class="stat">
+                <div class="stat-figure">
+                    <i class="fas fa-user-check text-4xl opacity-50"></i>
+                </div>
+                <div class="stat-title text-primary-content/80">Présents aujourd'hui</div>
+                <div class="stat-value">{{ stats.present_employees }}</div>
+                <div class="stat-desc text-primary-content/60">{{ stats.entries }} entrées</div>
+            </div>
+        </div>
+        
+        <!-- Retards -->
+        <div class="stats shadow bg-warning text-warning-content">
+            <div class="stat">
+                <div class="stat-figure">
+                    <i class="fas fa-clock text-4xl opacity-50"></i>
+                </div>
+                <div class="stat-title text-warning-content/80">Retards</div>
+                <div class="stat-value">{{ stats.late }}</div>
+                <div class="stat-desc text-warning-content/60">À surveiller</div>
+            </div>
+        </div>
+        
+        <!-- À l'heure -->
+        <div class="stats shadow bg-success text-success-content">
+            <div class="stat">
+                <div class="stat-figure">
+                    <i class="fas fa-check-circle text-4xl opacity-50"></i>
+                </div>
+                <div class="stat-title text-success-content/80">À l'heure</div>
+                <div class="stat-value">{{ stats.on_time }}</div>
+                <div class="stat-desc text-success-content/60">Bien joué!</div>
+            </div>
+        </div>
+        
+        <!-- Total pointages -->
+        <div class="stats shadow bg-info text-info-content">
+            <div class="stat">
+                <div class="stat-figure">
+                    <i class="fas fa-list text-4xl opacity-50"></i>
+                </div>
+                <div class="stat-title text-info-content/80">Total pointages</div>
+                <div class="stat-value">{{ stats.total_attendances }}</div>
+                <div class="stat-desc text-info-content/60">{{ stats.exits }} sorties</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Deux colonnes -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Pointages récents -->
+        <div class="card bg-base-100 shadow-xl">
+            <div class="card-body">
+                <h2 class="card-title">
+                    <i class="fas fa-history text-primary"></i>
+                    Pointages récents
+                </h2>
+                
+                <div class="overflow-x-auto">
+                    <table class="table table-zebra table-sm">
+                        <thead>
+                            <tr>
+                                <th>Employé</th>
+                                <th>Type</th>
+                                <th>Heure</th>
+                                <th>Statut</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for attendance in recent_attendances %}
+                            <tr>
+                                <td>
+                                    <div class="flex items-center gap-2">
+                                        <div class="avatar placeholder">
+                                            <div class="bg-primary text-primary-content rounded-full w-8">
+                                                <span class="text-xs">{{ attendance.employee.first_name.0 }}{{ attendance.employee.last_name.0 }}</span>
+                                            </div>
+                                        </div>
+                                        <span class="font-medium">{{ attendance.employee.full_name }}</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge {% if attendance.attendance_type == 'ENTRÉE' %}badge-success{% else %}badge-error{% endif %} badge-sm">
+                                        {{ attendance.attendance_type }}
+                                    </span>
+                                </td>
+                                <td>{{ attendance.timestamp|date:"H:i" }}</td>
+                                <td>
+                                    <span class="badge {% if attendance.status == 'À L\'HEURE' %}badge-success{% elif attendance.status == 'RETARD' %}badge-warning{% else %}badge-info{% endif %} badge-sm">
+                                        {{ attendance.status }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center text-base-content/60">Aucun pointage aujourd'hui</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="card-actions justify-end mt-4">
+                    <a href="{% url 'attendances_list' %}" class="btn btn-primary btn-sm">
+                        Voir tous les pointages
+                        <i class="fas fa-arrow-right ml-2"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Employés présents -->
+        <div class="card bg-base-100 shadow-xl">
+            <div class="card-body">
+                <h2 class="card-title">
+                    <i class="fas fa-users text-success"></i>
+                    Employés présents ({{ employees_present.count }})
+                </h2>
+                
+                <div class="space-y-2 max-h-96 overflow-y-auto">
+                    {% for employee in employees_present %}
+                    <div class="flex items-center justify-between p-3 bg-base-200 rounded-lg hover:bg-base-300 transition">
+                        <div class="flex items-center gap-3">
+                            {% if employee.photo_reference %}
+                            <div class="avatar">
+                                <div class="w-12 rounded-full">
+                                    <img src="{{ employee.photo_reference.url }}" alt="{{ employee.full_name }}" />
+                                </div>
+                            </div>
+                            {% else %}
+                            <div class="avatar placeholder">
+                                <div class="bg-neutral text-neutral-content rounded-full w-12">
+                                    <span>{{ employee.first_name.0 }}{{ employee.last_name.0 }}</span>
+                                </div>
+                            </div>
+                            {% endif %}
+                            <div>
+                                <div class="font-semibold">{{ employee.full_name }}</div>
+                                <div class="text-sm text-base-content/60">{{ employee.employee_id }}</div>
+                            </div>
+                        </div>
+                        <a href="{% url 'employee_detail' employee.id %}" class="btn btn-ghost btn-sm btn-circle">
+                            <i class="fas fa-eye"></i>
+                        </a>
+                    </div>
+                    {% empty %}
+                    <div class="text-center text-base-content/60 py-8">
+                        <i class="fas fa-user-slash text-4xl mb-2"></i>
+                        <p>Aucun employé présent</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Actions rapides -->
+    <div class="card bg-gradient-to-r from-primary to-secondary text-primary-content shadow-xl">
+        <div class="card-body">
+            <h2 class="card-title">
+                <i class="fas fa-bolt"></i>
+                Actions rapides
+            </h2>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
+                <a href="{% url 'camera_view' %}" class="btn btn-lg bg-base-100 text-base-content hover:bg-base-200">
+                    <i class="fas fa-video text-2xl"></i>
+                    <span>Caméra</span>
+                </a>
+                <a href="{% url 'employee_create' %}" class="btn btn-lg bg-base-100 text-base-content hover:bg-base-200">
+                    <i class="fas fa-user-plus text-2xl"></i>
+                    <span>Nouvel employé</span>
+                </a>
+                <a href="{% url 'attendances_list' %}" class="btn btn-lg bg-base-100 text-base-content hover:bg-base-200">
+                    <i class="fas fa-list text-2xl"></i>
+                    <span>Logs</span>
+                </a>
+                <a href="{% url 'reports_view' %}" class="btn btn-lg bg-base-100 text-base-content hover:bg-base-200">
+                    <i class="fas fa-file-pdf text-2xl"></i>
+                    <span>Rapports</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Mise à jour de l'heure
+    function updateTime() {
+        const now = new Date();
+        const timeString = now.toLocaleTimeString('fr-FR');
+        document.getElementById('current-time').textContent = timeString;
+    }
+    updateTime();
+    setInterval(updateTime, 1000);
+    
+    // Rafraîchir les stats toutes les 30 secondes
+    setInterval(() => {
+        location.reload();
+    }, 30000);
+</script>
+{% endblock %}

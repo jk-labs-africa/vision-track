@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+
+{% block title %}Employés - VisionTrack{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="flex justify-between items-center">
+        <div>
+            <h1 class="text-3xl font-bold text-base-content">Employés</h1>
+            <p class="text-base-content/60 mt-1">Gestion des employés et photos de référence</p>
+        </div>
+        <a href="{% url 'employee_create' %}" class="btn btn-primary">
+            <i class="fas fa-plus mr-2"></i>
+            Nouvel employé
+        </a>
+    </div>
+    
+    <!-- Recherche -->
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <form method="get" class="flex gap-2">
+                <input 
+                    type="text" 
+                    name="q" 
+                    value="{{ query }}" 
+                    placeholder="Rechercher un employé..." 
+                    class="input input-bordered flex-1"
+                />
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-search"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Liste des employés -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for employee in employees %}
+        <div class="card bg-base-100 shadow-xl hover:shadow-2xl transition">
+            <figure class="px-10 pt-10">
+                {% if employee.photo_reference %}
+                <div class="avatar">
+                    <div class="w-32 rounded-full ring ring-primary ring-offset-base-100 ring-offset-2">
+                        <img src="{{ employee.photo_reference.url }}" alt="{{ employee.full_name }}" />
+                    </div>
+                </div>
+                {% else %}
+                <div class="avatar placeholder">
+                    <div class="bg-neutral text-neutral-content rounded-full w-32">
+                        <span class="text-3xl">{{ employee.first_name.0 }}{{ employee.last_name.0 }}</span>
+                    </div>
+                </div>
+                {% endif %}
+            </figure>
+            
+            <div class="card-body items-center text-center">
+                <h2 class="card-title">{{ employee.full_name }}</h2>
+                <div class="badge badge-primary">{{ employee.employee_id }}</div>
+                
+                <div class="divider my-1"></div>
+                
+                <div class="text-sm text-base-content/60 space-y-1">
+                    <p><i class="fas fa-envelope mr-2"></i>{{ employee.email }}</p>
+                    {% if employee.phone %}
+                    <p><i class="fas fa-phone mr-2"></i>{{ employee.phone }}</p>
+                    {% endif %}
+                </div>
+                
+                <div class="stats stats-vertical lg:stats-horizontal shadow mt-4 text-xs">
+                    <div class="stat py-2 px-4">
+                        <div class="stat-title text-xs">Pointages</div>
+                        <div class="stat-value text-primary text-2xl">{{ employee.total_attendances }}</div>
+                    </div>
+                    <div class="stat py-2 px-4">
+                        <div class="stat-title text-xs">Retards</div>
+                        <div class="stat-value text-warning text-2xl">{{ employee.late_count }}</div>
+                    </div>
+                </div>
+                
+                <div class="card-actions justify-end w-full mt-4">
+                    <a href="{% url 'employee_detail' employee.id %}" class="btn btn-primary btn-sm flex-1">
+                        <i class="fas fa-eye mr-2"></i>
+                        Voir détails
+                    </a>
+                </div>
+                
+                <div class="flex gap-2 mt-2">
+                    {% if employee.face_embedding %}
+                    <div class="badge badge-success gap-2">
+                        <i class="fas fa-check"></i>
+                        Embedding OK
+                    </div>
+                    {% else %}
+                    <div class="badge badge-warning gap-2">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        Pas d'embedding
+                    </div>
+                    {% endif %}
+                    
+                    {% if employee.is_active %}
+                    <div class="badge badge-success gap-2">
+                        <i class="fas fa-circle text-xs"></i>
+                        Actif
+                    </div>
+                    {% else %}
+                    <div class="badge badge-ghost gap-2">
+                        Inactif
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-span-full text-center py-16">
+            <i class="fas fa-users-slash text-6xl text-base-content/20 mb-4"></i>
+            <p class="text-xl text-base-content/60">Aucun employé trouvé</p>
+            <a href="{% url 'employee_create' %}" class="btn btn-primary mt-4">
+                <i class="fas fa-plus mr-2"></i>
+                Ajouter le premier employé
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

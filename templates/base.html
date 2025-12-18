@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="corporate">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}VisionTrack{% endblock %}</title>
+    
+    <!-- Tailwind CSS + DaisyUI -->
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@4.4.19/dist/full.min.css" rel="stylesheet" type="text/css" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+        .sidebar {
+            transition: all 0.3s ease;
+        }
+    </style>
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="bg-base-200">
+    <div class="drawer lg:drawer-open">
+        <input id="sidebar-drawer" type="checkbox" class="drawer-toggle" />
+        
+        <div class="drawer-content flex flex-col">
+            <!-- Navbar -->
+            <div class="navbar bg-base-100 shadow-md lg:hidden">
+                <div class="flex-none">
+                    <label for="sidebar-drawer" class="btn btn-square btn-ghost">
+                        <i class="fas fa-bars text-xl"></i>
+                    </label>
+                </div>
+                <div class="flex-1">
+                    <a class="text-xl font-bold text-primary">VisionTrack</a>
+                </div>
+            </div>
+            
+            <!-- Page content -->
+            <div class="p-4 lg:p-8">
+                {% if messages %}
+                    <div class="mb-4">
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }} shadow-lg mb-2">
+                                <div>
+                                    <i class="fas fa-info-circle"></i>
+                                    <span>{{ message }}</span>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+                
+                {% block content %}{% endblock %}
+            </div>
+        </div>
+        
+        <!-- Sidebar -->
+        <div class="drawer-side">
+            <label for="sidebar-drawer" class="drawer-overlay"></label>
+            <aside class="bg-base-100 w-80 sidebar">
+                <!-- Logo -->
+                <div class="p-6 border-b border-base-300">
+                    <div class="flex items-center gap-3">
+                        <div class="avatar placeholder">
+                            <div class="bg-primary text-primary-content rounded-lg w-12">
+                                <i class="fas fa-eye text-2xl"></i>
+                            </div>
+                        </div>
+                        <div>
+                            <h1 class="text-2xl font-bold text-primary">VisionTrack</h1>
+                            <p class="text-xs text-base-content/60">Pointage intelligent</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Navigation -->
+                <ul class="menu p-4 w-full text-base-content">
+                    <li class="menu-title">
+                        <span>Navigation</span>
+                    </li>
+                    <li>
+                        <a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                            <i class="fas fa-dashboard"></i>
+                            Tableau de bord
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'camera_view' %}" class="{% if request.resolver_match.url_name == 'camera_view' %}active{% endif %}">
+                            <i class="fas fa-video"></i>
+                            Caméra en direct
+                        </a>
+                    </li>
+                    
+                    <li class="menu-title mt-4">
+                        <span>Gestion</span>
+                    </li>
+                    <li>
+                        <a href="{% url 'employees_list' %}" class="{% if 'employees' in request.path %}active{% endif %}">
+                            <i class="fas fa-users"></i>
+                            Employés
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'attendances_list' %}" class="{% if 'attendances' in request.path %}active{% endif %}">
+                            <i class="fas fa-clock"></i>
+                            Pointages
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'reports_view' %}" class="{% if 'reports' in request.path %}active{% endif %}">
+                            <i class="fas fa-chart-bar"></i>
+                            Rapports
+                        </a>
+                    </li>
+                    
+                    <li class="menu-title mt-4">
+                        <span>Administration</span>
+                    </li>
+                    <li>
+                        <a href="/admin/">
+                            <i class="fas fa-cog"></i>
+                            Configuration
+                        </a>
+                    </li>
+                </ul>
+                
+                <!-- Footer -->
+                <div class="p-4 border-t border-base-300 mt-auto">
+                    <div class="text-xs text-base-content/60 text-center">
+                        <p>© 2025 VisionTrack</p>
+                        <p>Version 1.0.0</p>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+    
+    <!-- Scripts -->
+    <script>
+        // Auto-hide alerts after 5 seconds
+        setTimeout(function() {
+            const alerts = document.querySelectorAll('.alert');
+            alerts.forEach(alert => {
+                alert.style.transition = 'opacity 0.5s';
+                alert.style.opacity = '0';
+                setTimeout(() => alert.remove(), 500);
+            });
+        }, 5000);
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

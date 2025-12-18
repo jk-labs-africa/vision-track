@@ -1,0 +1,235 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ employee.full_name }} - VisionTrack{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header avec retour -->
+    <div class="flex items-center gap-4">
+        <a href="{% url 'employees_list' %}" class="btn btn-circle btn-ghost">
+            <i class="fas fa-arrow-left"></i>
+        </a>
+        <div class="flex-1">
+            <h1 class="text-3xl font-bold text-base-content">{{ employee.full_name }}</h1>
+            <p class="text-base-content/60 mt-1">{{ employee.employee_id }}</p>
+        </div>
+        <div class="dropdown dropdown-end">
+            <label tabindex="0" class="btn btn-ghost btn-circle">
+                <i class="fas fa-ellipsis-v"></i>
+            </label>
+            <ul tabindex="0" class="dropdown-content z-[1] menu p-2 shadow bg-base-100 rounded-box w-52">
+                <li><a href="/admin/core/employee/{{ employee.id }}/change/"><i class="fas fa-edit"></i> Modifier</a></li>
+                <li><a><i class="fas fa-trash"></i> Supprimer</a></li>
+            </ul>
+        </div>
+    </div>
+    
+    <!-- Informations principales -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Photo et infos -->
+        <div class="card bg-base-100 shadow-xl">
+            <figure class="px-10 pt-10">
+                {% if employee.photo_reference %}
+                <div class="avatar">
+                    <div class="w-48 rounded-full ring ring-primary ring-offset-base-100 ring-offset-2">
+                        <img src="{{ employee.photo_reference.url }}" alt="{{ employee.full_name }}" />
+                    </div>
+                </div>
+                {% else %}
+                <div class="avatar placeholder">
+                    <div class="bg-neutral text-neutral-content rounded-full w-48">
+                        <span class="text-5xl">{{ employee.first_name.0 }}{{ employee.last_name.0 }}</span>
+                    </div>
+                </div>
+                {% endif %}
+            </figure>
+            
+            <div class="card-body">
+                <div class="space-y-3">
+                    <div>
+                        <div class="text-sm text-base-content/60">Email</div>
+                        <div class="font-medium">{{ employee.email }}</div>
+                    </div>
+                    {% if employee.phone %}
+                    <div>
+                        <div class="text-sm text-base-content/60">Téléphone</div>
+                        <div class="font-medium">{{ employee.phone }}</div>
+                    </div>
+                    {% endif %}
+                    <div>
+                        <div class="text-sm text-base-content/60">Statut</div>
+                        {% if employee.is_active %}
+                        <div class="badge badge-success gap-2">
+                            <i class="fas fa-circle text-xs"></i>
+                            Actif
+                        </div>
+                        {% else %}
+                        <div class="badge badge-ghost">Inactif</div>
+                        {% endif %}
+                    </div>
+                    <div>
+                        <div class="text-sm text-base-content/60">Embedding facial</div>
+                        {% if employee.face_embedding %}
+                        <div class="badge badge-success gap-2">
+                            <i class="fas fa-check"></i>
+                            Configuré
+                        </div>
+                        {% else %}
+                        <div class="badge badge-error gap-2">
+                            <i class="fas fa-times"></i>
+                            Non configuré
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Statistiques du mois -->
+        <div class="lg:col-span-2 space-y-6">
+            <div class="card bg-base-100 shadow-xl">
+                <div class="card-body">
+                    <h2 class="card-title">
+                        <i class="fas fa-chart-line text-primary"></i>
+                        Statistiques du mois
+                    </h2>
+                    
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
+                        <div class="stat bg-base-200 rounded-lg p-4">
+                            <div class="stat-title text-xs">Total</div>
+                            <div class="stat-value text-2xl text-primary">{{ stats.total }}</div>
+                        </div>
+                        <div class="stat bg-success/10 rounded-lg p-4">
+                            <div class="stat-title text-xs">À l'heure</div>
+                            <div class="stat-value text-2xl text-success">{{ stats.on_time }}</div>
+                        </div>
+                        <div class="stat bg-warning/10 rounded-lg p-4">
+                            <div class="stat-title text-xs">Retards</div>
+                            <div class="stat-value text-2xl text-warning">{{ stats.late }}</div>
+                        </div>
+                        <div class="stat bg-info/10 rounded-lg p-4">
+                            <div class="stat-title text-xs">Avances</div>
+                            <div class="stat-value text-2xl text-info">{{ stats.early }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Horaires -->
+            <div class="card bg-base-100 shadow-xl">
+                <div class="card-body">
+                    <h2 class="card-title">
+                        <i class="fas fa-calendar-alt text-primary"></i>
+                        Emploi du temps
+                    </h2>
+                    
+                    {% if schedules %}
+                    <div class="overflow-x-auto">
+                        <table class="table table-zebra">
+                            <thead>
+                                <tr>
+                                    <th>Jour</th>
+                                    <th>Horaires</th>
+                                    <th>Tolérance</th>
+                                    <th>Statut</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for schedule in schedules %}
+                                <tr>
+                                    <td>{{ schedule.get_day_of_week_display }}</td>
+                                    <td>{{ schedule.start_time|time:"H:i" }} - {{ schedule.end_time|time:"H:i" }}</td>
+                                    <td>{{ schedule.tolerance_minutes }} min</td>
+                                    <td>
+                                        {% if schedule.is_active %}
+                                        <span class="badge badge-success badge-sm">Actif</span>
+                                        {% else %}
+                                        <span class="badge badge-ghost badge-sm">Inactif</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-8 text-base-content/60">
+                        <i class="fas fa-calendar-times text-4xl mb-2"></i>
+                        <p>Aucun horaire défini</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Pointages récents -->
+    <div class="card bg-base-100 shadow-xl">
+        <div class="card-body">
+            <h2 class="card-title">
+                <i class="fas fa-history text-primary"></i>
+                Pointages récents
+            </h2>
+            
+            <div class="overflow-x-auto">
+                <table class="table table-zebra">
+                    <thead>
+                        <tr>
+                            <th>Date et heure</th>
+                            <th>Type</th>
+                            <th>Statut</th>
+                            <th>Écart</th>
+                            <th>Confiance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for attendance in recent_attendances %}
+                        <tr>
+                            <td>{{ attendance.timestamp|date:"d/m/Y H:i" }}</td>
+                            <td>
+                                <span class="badge {% if attendance.attendance_type == 'ENTRÉE' %}badge-success{% else %}badge-error{% endif %}">
+                                    {{ attendance.attendance_type }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge {% if attendance.status == 'À L\'HEURE' %}badge-success{% elif attendance.status == 'RETARD' %}badge-warning{% else %}badge-info{% endif %}">
+                                    {{ attendance.status }}
+                                </span>
+                            </td>
+                            <td>
+                                {% with delay=attendance.get_delay_minutes %}
+                                    {% if delay is not None %}
+                                        {% if delay > 0 %}
+                                            <span class="text-warning">+{{ delay }} min</span>
+                                        {% elif delay < 0 %}
+                                            <span class="text-success">{{ delay }} min</span>
+                                        {% else %}
+                                            <span class="text-success">À l'heure</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="text-base-content/60">-</span>
+                                    {% endif %}
+                                {% endwith %}
+                            </td>
+                            <td>
+                                {% if attendance.confidence %}
+                                <div class="radial-progress text-xs" style="--value:{{ attendance.confidence|floatformat:0|add:"100" }}; --size:2rem;">
+                                    {{ attendance.confidence|floatformat:2 }}
+                                </div>
+                                {% else %}
+                                -
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center text-base-content/60">Aucun pointage enregistré</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

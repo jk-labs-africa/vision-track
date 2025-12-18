@@ -1,0 +1,13 @@
+Django>=5.0.0,<5.1.0
+psycopg2-binary>=2.9.9
+pillow>=10.1.0
+opencv-python>=4.8.1
+cvzone>=1.6.1
+deepface>=0.0.81
+numpy>=1.24.3
+tensorflow>=2.15.0
+pgvector>=0.2.4
+python-dotenv>=1.0.0
+django-environ>=0.11.2
+gunicorn>=21.2.0
+whitenoise>=6.6.0
