@@ -274,6 +274,8 @@ class VisionTrackAgent:
             }
         """
         if not detection.get('can_register', False):
+            full_name = detection.get('full_name', 'Inconnu')
+            logger.debug(f"⏳ {full_name} en cooldown - Pointage ignoré")
             return  # Cooldown actif
         
         employee_id = detection['employee_id']
@@ -289,9 +291,10 @@ class VisionTrackAgent:
         attendance_data = {
             'employee_id': employee_id,
             'timestamp': datetime.now().isoformat(),
-            'type': 'ENTRÉE',  # Déterminer selon l'heure
+            'attendance_type': 'ENTRY',  # ENTRY ou EXIT selon l'heure
             'confidence': confidence,
-            'status': 'NORMAL'
+            'status': 'NORMAL',
+            'source': 'AGENT'
         }
         
         # Essayer d'envoyer au cloud

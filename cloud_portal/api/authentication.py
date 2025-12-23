@@ -3,32 +3,23 @@ Authentification par API Key pour l'agent local
 """
 from rest_framework.authentication import BaseAuthentication
 from rest_framework.exceptions import AuthenticationFailed
-from cloud_portal.companies.models import Company
+from companies.models import Company
 
 
 class ApiKeyAuthentication(BaseAuthentication):
     """
     Authentification basée sur l'API Key de la Company
     
-    Header attendu: Authorization: ApiKey VT_xxxxxxxxxxxx
+    Header attendu: X-API-Key: VT_xxxxxxxxxxxx
     """
-    keyword = 'ApiKey'
     
     def authenticate(self, request):
         """
-        Valide l'API Key et retourne (user, auth)
+        Valide l'API Key et retourne (user, company)
         """
-        auth_header = request.META.get('HTTP_AUTHORIZATION', '')
+        api_key = request.META.get('HTTP_X_API_KEY', '')
         
-        if not auth_header:
-            return None
-        
-        try:
-            keyword, api_key = auth_header.split()
-        except ValueError:
-            raise AuthenticationFailed('Invalid authorization header format')
-        
-        if keyword != self.keyword:
+        if not api_key:
             return None
         
         return self.authenticate_credentials(api_key)
@@ -47,9 +38,3 @@ class ApiKeyAuthentication(BaseAuthentication):
         
         # Retourne (user, company) pour utilisation dans les vues
         return (company.owner, company)
-    
-    def authenticate_header(self, request):
-        """
-        Retourne le challenge pour WWW-Authenticate
-        """
-        return self.keyword

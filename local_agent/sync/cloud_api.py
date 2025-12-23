@@ -32,7 +32,7 @@ class CloudAPI:
         # Session réutilisable
         self.session = requests.Session()
         self.session.headers.update({
-            'Authorization': f'ApiKey {self.api_key}',
+            'X-API-Key': self.api_key,
             'Content-Type': 'application/json'
         })
         

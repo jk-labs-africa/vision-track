@@ -17,7 +17,7 @@ from .serializers import (
     AgentDeviceSerializer,
     CompanyInfoSerializer
 )
-from cloud_portal.companies.models import Employee, Attendance, AgentDevice
+from companies.models import Employee, Attendance, AgentDevice
 
 
 class AgentRateThrottle(UserRateThrottle):

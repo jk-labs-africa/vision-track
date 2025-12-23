@@ -8,8 +8,8 @@ from django.conf.urls.static import static
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('api/v1/', include('cloud_portal.api.urls')),
-    path('', include('cloud_portal.companies.urls')),
+    path('api/v1/', include('api.urls')),
+    path('', include('companies.urls')),
 ]
 
 if settings.DEBUG:

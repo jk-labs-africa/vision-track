@@ -1,7 +1,7 @@
 {
   "company": {
-    "api_key": "VOTRE_CLE_API_ICI",
-    "cloud_url": "https://visiontrack-cloud.com"
+    "api_key": "",
+    "cloud_url": "http://127.0.0.1:8000"
   },
   
   "camera": {
@@ -19,7 +19,7 @@
     "model_name": "Facenet",
     "detector_backend": "opencv",
     "frame_skip": 3,
-    "cooldown_minutes": 5
+    "cooldown_minutes": 0.5
   },
   
   "sync": {

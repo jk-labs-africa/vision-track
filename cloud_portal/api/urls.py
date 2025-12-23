@@ -8,15 +8,15 @@ app_name = 'api'
 
 urlpatterns = [
     # Synchronisation des données
-    path('v1/sync/employees/', views.sync_employees, name='sync-employees'),
-    path('v1/log/attendance/', views.log_attendance, name='log-attendance'),
-    path('v1/sync/batch/', views.sync_batch, name='sync-batch'),
+    path('sync/employees/', views.sync_employees, name='sync-employees'),
+    path('log/attendance/', views.log_attendance, name='log-attendance'),
+    path('sync/batch/', views.sync_batch, name='sync-batch'),
     
     # Gestion des agents
-    path('v1/agent/register/', views.register_agent, name='register-agent'),
-    path('v1/agent/heartbeat/', views.agent_heartbeat, name='agent-heartbeat'),
+    path('agent/register/', views.register_agent, name='register-agent'),
+    path('agent/heartbeat/', views.agent_heartbeat, name='agent-heartbeat'),
     
     # Informations
-    path('v1/company/info/', views.company_info, name='company-info'),
-    path('v1/health/', views.health_check, name='health-check'),
+    path('company/info/', views.company_info, name='company-info'),
+    path('health/', views.health_check, name='health-check'),
 ]

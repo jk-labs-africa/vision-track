@@ -2,7 +2,7 @@
 Admin pour l'application Companies
 """
 from django.contrib import admin
-from .models import Company, Employee, Attendance, AttendanceReport, AgentDevice
+from .models import Company, Employee, Attendance, AttendanceReport, AgentDevice, Schedule
 
 
 @admin.register(Company)
@@ -17,7 +17,8 @@ class CompanyAdmin(admin.ModelAdmin):
             'fields': ('name', 'owner', 'subscription_status', 'max_employees', 'is_active')
         }),
         ('Sécurité', {
-            'fields': ('api_key',)
+            'fields': ('api_key',),
+            'description': '🔑 Clé API à fournir à l\'agent local'
         }),
         ('Dates', {
             'fields': ('created_at', 'updated_at'),
@@ -32,10 +33,10 @@ class CompanyAdmin(admin.ModelAdmin):
 
 @admin.register(Employee)
 class EmployeeAdmin(admin.ModelAdmin):
-    list_display = ['employee_id', 'full_name', 'company', 'is_active', 'has_embedding', 'created_at']
-    list_filter = ['company', 'is_active']
+    list_display = ['employee_id', 'full_name', 'company', 'schedule', 'is_active', 'has_embedding', 'created_at']
+    list_filter = ['company', 'is_active', 'schedule']
     search_fields = ['employee_id', 'full_name', 'email']
-    readonly_fields = ['created_at', 'updated_at', 'embedding_generated_at']
+    readonly_fields = ['created_at', 'updated_at', 'embedding_generated_at', 'embedding_status']
     
     fieldsets = (
         ('Entreprise', {
@@ -44,8 +45,12 @@ class EmployeeAdmin(admin.ModelAdmin):
         ('Informations', {
             'fields': ('employee_id', 'full_name', 'email', 'phone', 'is_active')
         }),
+        ('Emploi du temps', {
+            'fields': ('schedule',)
+        }),
         ('Photo et Reconnaissance', {
-            'fields': ('photo', 'face_embedding', 'embedding_generated_at')
+            'fields': ('photo', 'embedding_status', 'embedding_generated_at'),
+            'description': '📸 L\'embedding sera généré automatiquement après upload de la photo'
         }),
         ('Dates', {
             'fields': ('created_at', 'updated_at'),
@@ -57,6 +62,12 @@ class EmployeeAdmin(admin.ModelAdmin):
         return obj.has_valid_embedding
     has_embedding.boolean = True
     has_embedding.short_description = 'Embedding'
+    
+    def embedding_status(self, obj):
+        if obj.face_embedding:
+            return f"✅ Généré ({len(obj.face_embedding)} dimensions)"
+        return "❌ Pas d'embedding - Uploadez une photo"
+    embedding_status.short_description = "Status Embedding"
 
 
 @admin.register(Attendance)
@@ -116,3 +127,41 @@ class AgentDeviceAdmin(admin.ModelAdmin):
             'fields': ('is_active', 'last_seen', 'registered_at')
         }),
     )
+
+
+@admin.register(Schedule)
+class ScheduleAdmin(admin.ModelAdmin):
+    list_display = ['name', 'company', 'start_time', 'end_time', 'workdays', 'employee_count', 'is_active']
+    list_filter = ['company', 'is_active']
+    search_fields = ['name']
+    
+    fieldsets = (
+        ('Entreprise', {
+            'fields': ('company',)
+        }),
+        ('Horaires', {
+            'fields': ('name', 'start_time', 'end_time')
+        }),
+        ('Jours de travail', {
+            'fields': ('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday')
+        }),
+        ('Statut', {
+            'fields': ('is_active',)
+        }),
+    )
+    
+    def workdays(self, obj):
+        days = []
+        if obj.monday: days.append('Lun')
+        if obj.tuesday: days.append('Mar')
+        if obj.wednesday: days.append('Mer')
+        if obj.thursday: days.append('Jeu')
+        if obj.friday: days.append('Ven')
+        if obj.saturday: days.append('Sam')
+        if obj.sunday: days.append('Dim')
+        return ', '.join(days) if days else 'Aucun'
+    workdays.short_description = 'Jours'
+    
+    def employee_count(self, obj):
+        return obj.employees.count()
+    employee_count.short_description = 'Employés'

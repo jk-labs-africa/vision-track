@@ -2,7 +2,7 @@
 Serializers pour l'API de synchronisation Agent <-> Cloud
 """
 from rest_framework import serializers
-from cloud_portal.companies.models import Company, Employee, Attendance, AgentDevice
+from companies.models import Company, Employee, Attendance, AgentDevice
 
 
 class EmployeeSyncSerializer(serializers.ModelSerializer):

@@ -104,6 +104,16 @@ class Employee(models.Model):
     )
     embedding_generated_at = models.DateTimeField(null=True, blank=True)
     
+    # Emploi du temps
+    schedule = models.ForeignKey(
+        'Schedule',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='employees',
+        verbose_name="Emploi du temps"
+    )
+    
     # Statut
     is_active = models.BooleanField(default=True, verbose_name="Actif")
     
@@ -139,6 +149,59 @@ class Employee(models.Model):
         if self.photo:
             return self.photo.url
         return None
+    
+    def generate_embedding(self):
+        """
+        Génère l'embedding facial à partir de la photo
+        """
+        if not self.photo:
+            raise ValueError("Aucune photo disponible")
+        
+        try:
+            import cv2
+            import numpy as np
+            from deepface import DeepFace
+            from django.utils import timezone
+            
+            # Lire l'image
+            img_path = self.photo.path
+            img = cv2.imread(img_path)
+            
+            if img is None:
+                raise ValueError("Impossible de lire l'image")
+            
+            # Détecter le visage avec Haar Cascade
+            face_cascade = cv2.CascadeClassifier(
+                cv2.data.haarcascades + 'haarcascade_frontalface_default.xml'
+            )
+            gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+            faces = face_cascade.detectMultiScale(gray, 1.1, 4)
+            
+            if len(faces) == 0:
+                raise ValueError("Aucun visage détecté dans la photo. Veuillez utiliser une photo claire avec votre visage bien visible.")
+            
+            # Prendre le premier visage détecté
+            x, y, w, h = faces[0]
+            face_img = img[y:y+h, x:x+w]
+            
+            # Générer l'embedding avec DeepFace
+            result = DeepFace.represent(
+                face_img,
+                model_name="Facenet",
+                enforce_detection=False
+            )
+            
+            embedding = result[0]["embedding"]
+            
+            # Sauvegarder
+            self.face_embedding = embedding
+            self.embedding_generated_at = timezone.now()
+            self.save(update_fields=['face_embedding', 'embedding_generated_at'])
+            
+            return True
+            
+        except Exception as e:
+            raise ValueError(f"Erreur lors de la génération de l'embedding : {str(e)}")
 
 
 class Attendance(models.Model):
@@ -322,3 +385,59 @@ class AgentDevice(models.Model):
     
     def __str__(self):
         return f"{self.device_name} - {self.company.name}"
+
+
+class Schedule(models.Model):
+    """
+    Emploi du temps / Horaires de travail
+    """
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name='schedules')
+    
+    name = models.CharField(max_length=100, verbose_name="Nom de l'horaire")
+    start_time = models.TimeField(verbose_name="Heure de début")
+    end_time = models.TimeField(verbose_name="Heure de fin")
+    
+    # Jours de la semaine
+    monday = models.BooleanField(default=True, verbose_name="Lundi")
+    tuesday = models.BooleanField(default=True, verbose_name="Mardi")
+    wednesday = models.BooleanField(default=True, verbose_name="Mercredi")
+    thursday = models.BooleanField(default=True, verbose_name="Jeudi")
+    friday = models.BooleanField(default=True, verbose_name="Vendredi")
+    saturday = models.BooleanField(default=False, verbose_name="Samedi")
+    sunday = models.BooleanField(default=False, verbose_name="Dimanche")
+    
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        verbose_name = "Emploi du temps"
+        verbose_name_plural = "Emplois du temps"
+        ordering = ['name']
+        unique_together = ['company', 'name']
+    
+    def __str__(self):
+        return f"{self.name} ({self.start_time} - {self.end_time})"
+
+
+# ==================== SIGNALS ====================
+from django.db.models.signals import post_save
+from django.dispatch import receiver
+
+@receiver(post_save, sender=Employee)
+def auto_generate_embedding(sender, instance, created, **kwargs):
+    """
+    Génère automatiquement l'embedding quand une photo est uploadée
+    """
+    # Éviter la récursion infinie
+    if kwargs.get('raw', False):
+        return
+    
+    # Si la photo existe mais pas d'embedding, générer
+    if instance.photo and not instance.face_embedding:
+        try:
+            instance.generate_embedding()
+            print(f"✅ Embedding auto-généré pour {instance.full_name}")
+        except Exception as e:
+            print(f"❌ Erreur génération embedding pour {instance.full_name}: {e}")

@@ -154,6 +154,8 @@ class FaceRecognitionEngine:
         # Seuil typique pour Facenet: ~0.6-0.7
         confidence = 1.0 - min(min_distance / 1.0, 1.0)
         
+        logger.info(f"📊 Distance minimale: {min_distance:.3f} | Confiance: {confidence:.3f} | Seuil: {self.confidence_threshold}")
+        
         if confidence >= self.confidence_threshold:
             return (best_match, confidence)
         
@@ -209,6 +211,9 @@ class FaceRecognitionEngine:
         # Détection des visages
         faces = self.detect_faces(frame)
         
+        if len(faces) > 0:
+            logger.info(f"🔍 {len(faces)} visage(s) détecté(s)")
+        
         # Ne traiter qu'une frame sur N pour économiser CPU
         should_process = (self.frame_count % self.frame_skip == 0)
         self.frame_count += 1
@@ -232,8 +237,14 @@ class FaceRecognitionEngine:
                 embedding = self.extract_embedding(face_img)
                 
                 if embedding is not None:
+                    logger.info(f"✅ Embedding extrait (dimension: {len(embedding)})")
                     # Comparer avec la BDD
                     match = self.compare_embeddings(embedding)
+                    
+                    if match:
+                        logger.info(f"✅ Match trouvé !")
+                    else:
+                        logger.warning("❌ Aucun match trouvé (confiance insuffisante)")
                     
                     if match:
                         employee_id, confidence = match
