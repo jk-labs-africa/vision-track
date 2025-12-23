@@ -1,1 +1,0 @@
-# Module vision pour VisionTrack

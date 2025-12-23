@@ -1,0 +1,27 @@
+# Requirements pour le Portail Cloud Django
+
+# Django et extensions
+Django>=5.0.0,<5.1.0
+djangorestframework>=3.14.0
+django-cors-headers>=4.3.0
+django-filter>=23.5
+
+# Base de données
+psycopg2-binary>=2.9.9
+
+# Vision (pour génération embeddings côté serveur)
+opencv-python>=4.8.1
+deepface>=0.0.81
+tensorflow>=2.15.0
+tf-keras>=2.18.0
+numpy>=1.24.3
+pillow>=10.1.0
+
+# Utilitaires
+python-dotenv>=1.0.0
+celery>=5.3.0
+redis>=5.0.0
+
+# Déploiement
+gunicorn>=21.2.0
+whitenoise>=6.6.0
