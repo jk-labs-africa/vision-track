@@ -18,5 +18,6 @@ urlpatterns = [
     
     # Informations
     path('company/info/', views.company_info, name='company-info'),
+    path('attendance/next-type/', views.next_attendance_type, name='next-attendance-type'),
     path('health/', views.health_check, name='health-check'),
 ]

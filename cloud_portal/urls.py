@@ -9,6 +9,8 @@ from django.conf.urls.static import static
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/v1/', include('api.urls')),
+    path('dashboard/', include('dashboard.urls')),
+    path('accounts/', include('accounts.urls')),
     path('', include('companies.urls')),
 ]
 

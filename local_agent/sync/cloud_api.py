@@ -100,7 +100,7 @@ class CloudAPI:
             logger.error(f"❌ Erreur fetch_employees: {e}")
             return None
     
-    def log_attendance(self, attendance_data: dict) -> Optional[Dict]:
+    def log_attendance(self, attendance_data: dict, auto_type: bool = True) -> Optional[Dict]:
         """
         Envoie un pointage au cloud
         
@@ -108,10 +108,11 @@ class CloudAPI:
             attendance_data: {
                 'employee_id': str,
                 'timestamp': str (ISO),
-                'type': 'ENTRÉE' | 'SORTIE',
+                'type': 'ENTRÉE' | 'SORTIE',  // Optionnel si auto_type=True
                 'confidence': float,
                 'offline_id': str (UUID local)
             }
+            auto_type: Si True et type absent, le serveur détermine automatiquement
         
         Returns:
             {
@@ -121,7 +122,11 @@ class CloudAPI:
             }
         """
         try:
-            logger.info(f"📤 Envoi pointage: {attendance_data.get('employee_id')}")
+            # Si auto_type et pas de type fourni, laisser le serveur décider
+            if auto_type and 'type' not in attendance_data:
+                logger.info(f"📤 Envoi pointage avec type automatique: {attendance_data.get('employee_id')}")
+            else:
+                logger.info(f"📤 Envoi pointage: {attendance_data.get('employee_id')}")
             
             response = self.session.post(
                 f'{self.base_url}/api/v1/log/attendance/',
@@ -144,6 +149,37 @@ class CloudAPI:
         
         except Exception as e:
             logger.error(f"❌ Erreur log_attendance: {e}")
+            return None
+    
+    def get_next_attendance_type(self, employee_id: str) -> Optional[str]:
+        """
+        Récupère le prochain type de pointage pour un employé
+        
+        Args:
+            employee_id: Matricule de l'employé
+        
+        Returns:
+            'ENTRÉE' ou 'SORTIE', ou None si erreur
+        """
+        try:
+            response = self.session.get(
+                f'{self.base_url}/api/v1/attendance/next-type/',
+                params={'employee_id': employee_id},
+                timeout=self.timeout,
+                verify=self.verify_ssl
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                next_type = data.get('next_type')
+                logger.debug(f"Prochain type pour {employee_id}: {next_type}")
+                return next_type
+            else:
+                logger.warning(f"⚠️ Impossible de déterminer le type: HTTP {response.status_code}")
+                return None
+        
+        except Exception as e:
+            logger.error(f"❌ Erreur get_next_attendance_type: {e}")
             return None
     
     def sync_batch(self, attendances: List[dict]) -> Optional[Dict]:

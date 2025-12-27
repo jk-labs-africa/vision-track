@@ -165,30 +165,13 @@ class Employee(models.Model):
             
             # Lire l'image
             img_path = self.photo.path
-            img = cv2.imread(img_path)
             
-            if img is None:
-                raise ValueError("Impossible de lire l'image")
-            
-            # Détecter le visage avec Haar Cascade
-            face_cascade = cv2.CascadeClassifier(
-                cv2.data.haarcascades + 'haarcascade_frontalface_default.xml'
-            )
-            gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-            faces = face_cascade.detectMultiScale(gray, 1.1, 4)
-            
-            if len(faces) == 0:
-                raise ValueError("Aucun visage détecté dans la photo. Veuillez utiliser une photo claire avec votre visage bien visible.")
-            
-            # Prendre le premier visage détecté
-            x, y, w, h = faces[0]
-            face_img = img[y:y+h, x:x+w]
-            
-            # Générer l'embedding avec DeepFace
+            # Générer l'embedding avec DeepFace (détection automatique)
             result = DeepFace.represent(
-                face_img,
+                img_path,
                 model_name="Facenet",
-                enforce_detection=False
+                detector_backend="opencv",
+                enforce_detection=True
             )
             
             embedding = result[0]["embedding"]
@@ -291,6 +274,85 @@ class Attendance(models.Model):
     def company(self):
         """Raccourci vers la company"""
         return self.employee.company
+    
+    @staticmethod
+    def get_next_attendance_type(employee, current_timestamp=None):
+        """
+        Détermine automatiquement le type de pointage suivant (ENTRY/EXIT)
+        basé sur le dernier pointage de l'employé.
+        
+        Args:
+            employee: Instance Employee
+            current_timestamp: datetime optionnel pour vérifier (défaut: maintenant)
+        
+        Returns:
+            str: 'ENTRÉE' ou 'SORTIE'
+        
+        Logique:
+        - Si aucun pointage aujourd'hui: ENTRÉE
+        - Si dernier pointage = ENTRÉE: SORTIE
+        - Si dernier pointage = SORTIE: ENTRÉE
+        - Si dernier pointage > 12h: ENTRÉE (nouvelle journée)
+        """
+        from django.utils import timezone
+        from datetime import timedelta
+        
+        if current_timestamp is None:
+            current_timestamp = timezone.now()
+        
+        # Récupérer le dernier pointage
+        last_attendance = Attendance.objects.filter(
+            employee=employee
+        ).order_by('-timestamp').first()
+        
+        # Pas de pointage précédent → ENTRÉE
+        if not last_attendance:
+            return 'ENTRÉE'
+        
+        # Vérifier si le dernier pointage est aujourd'hui
+        time_since_last = current_timestamp - last_attendance.timestamp
+        
+        # Si > 12 heures depuis le dernier pointage → nouvelle journée → ENTRÉE
+        if time_since_last > timedelta(hours=12):
+            return 'ENTRÉE'
+        
+        # Alterner: ENTRÉE → SORTIE → ENTRÉE → SORTIE
+        if last_attendance.attendance_type == 'ENTRÉE':
+            return 'SORTIE'
+        else:
+            return 'ENTRÉE'
+    
+    @staticmethod
+    def validate_attendance_sequence(employee, attendance_type, current_timestamp=None):
+        """
+        Vérifie si le type de pointage est cohérent avec la séquence
+        
+        Args:
+            employee: Instance Employee
+            attendance_type: 'ENTRÉE' ou 'SORTIE'
+            current_timestamp: datetime optionnel
+        
+        Returns:
+            dict: {
+                'valid': bool,
+                'expected_type': str,
+                'warning': str or None
+            }
+        """
+        expected_type = Attendance.get_next_attendance_type(employee, current_timestamp)
+        
+        if attendance_type == expected_type:
+            return {
+                'valid': True,
+                'expected_type': expected_type,
+                'warning': None
+            }
+        else:
+            return {
+                'valid': False,
+                'expected_type': expected_type,
+                'warning': f"Attendu: {expected_type}, Reçu: {attendance_type}"
+            }
 
 
 class AttendanceReport(models.Model):
@@ -384,7 +446,70 @@ class AgentDevice(models.Model):
         ordering = ['-last_seen']
     
     def __str__(self):
-        return f"{self.device_name} - {self.company.name}"
+        return f"{self.device_name} ({self.company.name})"
+
+
+class Absence(models.Model):
+    """
+    Gestion des absences détectées automatiquement
+    """
+    STATUS_CHOICES = [
+        ('ABSENT', 'Absent non justifié'),
+        ('JUSTIFIED', 'Absence justifiée'),
+        ('SICK', 'Maladie'),
+        ('VACATION', 'Congé'),
+        ('OTHER', 'Autre'),
+    ]
+    
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    employee = models.ForeignKey(
+        Employee,
+        on_delete=models.CASCADE,
+        related_name='absences'
+    )
+    
+    # Date et statut
+    date = models.DateField(verbose_name="Date de l'absence")
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default='ABSENT'
+    )
+    
+    # Justification
+    justification = models.TextField(
+        blank=True,
+        null=True,
+        verbose_name="Justificatif"
+    )
+    justification_file = models.FileField(
+        upload_to='absences/',
+        blank=True,
+        null=True,
+        verbose_name="Document justificatif"
+    )
+    
+    # Notification
+    notified = models.BooleanField(default=False, verbose_name="Manager notifié")
+    notified_at = models.DateTimeField(null=True, blank=True)
+    
+    # Timestamps
+    detected_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        verbose_name = "Absence"
+        verbose_name_plural = "Absences"
+        ordering = ['-date']
+        unique_together = ['employee', 'date']
+    
+    def __str__(self):
+        return f"{self.employee.full_name} - {self.date} ({self.get_status_display()})"
+    
+    @property
+    def company(self):
+        """Raccourci vers la company"""
+        return self.employee.company
 
 
 class Schedule(models.Model):
@@ -422,8 +547,23 @@ class Schedule(models.Model):
 
 
 # ==================== SIGNALS ====================
-from django.db.models.signals import post_save
+from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
+
+@receiver(pre_save, sender=Employee)
+def detect_photo_change(sender, instance, **kwargs):
+    """
+    Détecte si la photo a changé pour forcer la régénération de l'embedding
+    """
+    if instance.pk:  # L'objet existe déjà
+        try:
+            old_instance = Employee.objects.get(pk=instance.pk)
+            # Si la photo a changé, effacer l'embedding
+            if old_instance.photo != instance.photo:
+                instance.face_embedding = None
+                instance.embedding_generated_at = None
+        except Employee.DoesNotExist:
+            pass
 
 @receiver(post_save, sender=Employee)
 def auto_generate_embedding(sender, instance, created, **kwargs):

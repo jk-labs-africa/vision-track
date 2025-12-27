@@ -75,12 +75,27 @@ def log_attendance(request):
     Body: {
         "employee_id": "EMP001",
         "timestamp": "2025-12-23T08:15:30",
-        "type": "ENTRÉE",
+        "type": "ENTRÉE",  // OPTIONNEL - auto-déterminé si non fourni
         "confidence": 0.87,
         "offline_id": "uuid-local"
     }
+    
+    Si "type" n'est pas fourni, il sera automatiquement déterminé
+    basé sur le dernier pointage de l'employé.
     """
     company = request.auth
+    
+    # Auto-déterminer le type si non fourni
+    if 'type' not in request.data or not request.data['type']:
+        from companies.models import Attendance
+        try:
+            employee = Employee.objects.get(
+                company=company,
+                employee_id=request.data.get('employee_id')
+            )
+            request.data['type'] = Attendance.get_next_attendance_type(employee)
+        except Employee.DoesNotExist:
+            pass  # Le serializer va gérer l'erreur
     
     serializer = AttendanceLogSerializer(
         data=request.data,
@@ -256,6 +271,76 @@ def company_info(request):
         'success': True,
         'company': serializer.data
     })
+
+
+@api_view(['GET'])
+@authentication_classes([ApiKeyAuthentication])
+@permission_classes([IsAuthenticated])
+def next_attendance_type(request):
+    """
+    GET /api/v1/attendance/next-type/?employee_id=EMP001
+    
+    Détermine automatiquement le prochain type de pointage pour un employé
+    
+    Query params:
+        - employee_id: Matricule de l'employé (requis)
+    
+    Returns:
+        {
+            "success": true,
+            "employee_id": "EMP001",
+            "employee_name": "Jean Dupont",
+            "next_type": "ENTRÉE" | "SORTIE",
+            "last_attendance": {
+                "type": "SORTIE",
+                "timestamp": "2025-12-26T17:30:00Z"
+            } | null
+        }
+    """
+    company = request.auth
+    employee_id = request.GET.get('employee_id')
+    
+    if not employee_id:
+        return Response({
+            'success': False,
+            'message': 'Paramètre employee_id requis'
+        }, status=status.HTTP_400_BAD_REQUEST)
+    
+    try:
+        employee = Employee.objects.get(
+            company=company,
+            employee_id=employee_id
+        )
+        
+        # Obtenir le prochain type
+        from companies.models import Attendance
+        next_type = Attendance.get_next_attendance_type(employee)
+        
+        # Obtenir le dernier pointage
+        last_attendance = Attendance.objects.filter(
+            employee=employee
+        ).order_by('-timestamp').first()
+        
+        last_attendance_data = None
+        if last_attendance:
+            last_attendance_data = {
+                'type': last_attendance.attendance_type,
+                'timestamp': last_attendance.timestamp.isoformat()
+            }
+        
+        return Response({
+            'success': True,
+            'employee_id': employee.employee_id,
+            'employee_name': employee.full_name,
+            'next_type': next_type,
+            'last_attendance': last_attendance_data
+        })
+    
+    except Employee.DoesNotExist:
+        return Response({
+            'success': False,
+            'message': f'Employé {employee_id} introuvable'
+        }, status=status.HTTP_404_NOT_FOUND)
 
 
 @api_view(['GET'])

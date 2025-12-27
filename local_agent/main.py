@@ -287,26 +287,39 @@ class VisionTrackAgent:
         # Enregistrer le cooldown
         self.face_engine.register_detection(employee_id)
         
+        # Déterminer le type de pointage automatiquement
+        attendance_type = None
+        if self.cloud_api.is_online():
+            # Demander au serveur le prochain type
+            attendance_type = self.cloud_api.get_next_attendance_type(employee_id)
+            if attendance_type:
+                logger.info(f"📊 Type automatique: {attendance_type}")
+        
         # Préparer les données du pointage
         attendance_data = {
             'employee_id': employee_id,
             'timestamp': datetime.now().isoformat(),
-            'attendance_type': 'ENTRY',  # ENTRY ou EXIT selon l'heure
             'confidence': confidence,
-            'status': 'NORMAL',
-            'source': 'AGENT'
+            'offline_id': f"{self.device_id}_{uuid.uuid4().hex[:8]}"
         }
         
-        # Essayer d'envoyer au cloud
+        # Ajouter le type seulement si déterminé
+        if attendance_type:
+            attendance_data['type'] = attendance_type
+        # Sinon, le serveur le déterminera automatiquement
+        
+        # Essayer d'envoyer au cloud (avec auto_type=True)
         if self.cloud_api.is_online():
-            result = self.cloud_api.log_attendance(attendance_data)
+            result = self.cloud_api.log_attendance(attendance_data, auto_type=True)
             
             if result and result.get('success'):
                 logger.info(f"✅ Pointage envoyé au cloud: {full_name}")
                 self._play_success_sound()
                 return
         
-        # Mode offline : stocker localement
+        # Mode offline : stocker localement (avec type par défaut ENTRÉE)
+        if 'type' not in attendance_data:
+            attendance_data['type'] = 'ENTRÉE'
         offline_id = self.offline_queue.push(attendance_data)
         logger.info(f"💾 Pointage sauvegardé localement (ID: {offline_id})")
         self._play_success_sound()

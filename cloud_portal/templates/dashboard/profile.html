@@ -1,0 +1,77 @@
+{% extends "dashboard/base.html" %}
+
+{% block title %}Profil - VisionTrack{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div>
+        <h1 class="text-3xl font-bold">Mon Profil</h1>
+        <p class="text-base-content/60 mt-1">Gérez vos informations personnelles</p>
+    </div>
+    
+    <div class="card bg-base-100 shadow-xl">
+        <div class="card-body">
+            <div class="flex items-center gap-4 mb-6">
+                <div class="avatar placeholder">
+                    <div class="bg-primary text-primary-content rounded-full w-24">
+                        <span class="text-3xl">{{ user.first_name.0|default:'U' }}</span>
+                    </div>
+                </div>
+                <div>
+                    <h2 class="text-2xl font-bold">{{ user.get_full_name }}</h2>
+                    <p class="text-base-content/60">{{ user.email }}</p>
+                </div>
+            </div>
+            
+            <div class="divider"></div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="form-control">
+                    <label class="label"><span class="label-text">Prénom</span></label>
+                    <input type="text" value="{{ user.first_name }}" class="input input-bordered" />
+                </div>
+                
+                <div class="form-control">
+                    <label class="label"><span class="label-text">Nom</span></label>
+                    <input type="text" value="{{ user.last_name }}" class="input input-bordered" />
+                </div>
+                
+                <div class="form-control md:col-span-2">
+                    <label class="label"><span class="label-text">Email</span></label>
+                    <input type="email" value="{{ user.email }}" class="input input-bordered" />
+                </div>
+            </div>
+            
+            <div class="card-actions justify-end mt-6">
+                <button class="btn btn-primary">Enregistrer</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Changer mot de passe -->
+    <div class="card bg-base-100 shadow-xl">
+        <div class="card-body">
+            <h2 class="card-title">Changer le mot de passe</h2>
+            
+            <div class="form-control">
+                <label class="label"><span class="label-text">Mot de passe actuel</span></label>
+                <input type="password" class="input input-bordered" />
+            </div>
+            
+            <div class="form-control mt-4">
+                <label class="label"><span class="label-text">Nouveau mot de passe</span></label>
+                <input type="password" class="input input-bordered" />
+            </div>
+            
+            <div class="form-control mt-4">
+                <label class="label"><span class="label-text">Confirmer le mot de passe</span></label>
+                <input type="password" class="input input-bordered" />
+            </div>
+            
+            <div class="card-actions justify-end mt-6">
+                <button class="btn btn-primary">Changer le mot de passe</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bienvenue chez VisionTrack</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            border-radius: 10px 10px 0 0;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 32px;
+        }
+        .content {
+            background: #f9f9f9;
+            padding: 30px;
+            border-radius: 0 0 10px 10px;
+        }
+        .api-key-box {
+            background: #fff;
+            border: 2px dashed #667eea;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            word-break: break-all;
+        }
+        .button {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 12px 30px;
+            text-decoration: none;
+            border-radius: 5px;
+            margin: 10px 5px;
+            font-weight: bold;
+        }
+        .warning {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        .steps {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+        .steps ol {
+            padding-left: 20px;
+        }
+        .steps li {
+            margin: 10px 0;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #ddd;
+            color: #666;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>👁️ VisionTrack</h1>
+        <p>Bienvenue dans votre nouveau système de pointage</p>
+    </div>
+    
+    <div class="content">
+        <h2>Bonjour {{ user.first_name }},</h2>
+        
+        <p>Félicitations ! Votre entreprise <strong>{{ company.name }}</strong> a été créée avec succès sur VisionTrack.</p>
+        
+        <p>Vous pouvez maintenant gérer vos employés et leurs pointages via notre interface web moderne.</p>
+        
+        <div class="warning">
+            <strong>⚠️ IMPORTANT - Conservez votre clé API</strong><br>
+            Cette clé est nécessaire pour connecter vos agents locaux (Raspberry Pi ou PC). Ne la partagez pas publiquement.
+        </div>
+        
+        <div class="api-key-box">
+            <strong>🔑 Votre clé API :</strong><br><br>
+            {{ api_key }}
+        </div>
+        
+        <div style="text-align: center; margin: 30px 0;">
+            <a href="{{ dashboard_url }}" class="button">Accéder au Dashboard</a>
+            <a href="{{ docs_url }}" class="button" style="background: #6c757d;">Voir la Documentation</a>
+        </div>
+        
+        <div class="steps">
+            <h3>📥 Installation de l'agent local</h3>
+            <p>Pour commencer à enregistrer des pointages, installez un agent local sur votre Raspberry Pi ou PC :</p>
+            <ol>
+                <li>Téléchargez l'agent depuis votre dashboard</li>
+                <li>Configurez le fichier <code>settings.json</code> avec votre clé API</li>
+                <li>Connectez une caméra (webcam USB ou caméra IP)</li>
+                <li>Lancez l'agent et ajoutez vos premiers employés</li>
+            </ol>
+        </div>
+        
+        <div class="steps">
+            <h3>✨ Fonctionnalités disponibles</h3>
+            <ul>
+                <li>✅ Gestion illimitée d'employés (jusqu'à 10 en offre gratuite)</li>
+                <li>✅ Reconnaissance faciale haute précision</li>
+                <li>✅ Pointage automatique ENTRÉE/SORTIE</li>
+                <li>✅ Mode offline avec resynchronisation</li>
+                <li>✅ Dashboard web en temps réel</li>
+                <li>✅ Export CSV et rapports PDF</li>
+                <li>✅ Détection automatique des retards</li>
+            </ul>
+        </div>
+        
+        <div class="steps">
+            <h3>📚 Ressources utiles</h3>
+            <ul>
+                <li><a href="{{ docs_url }}/quickstart/">Guide de démarrage rapide</a></li>
+                <li><a href="{{ docs_url }}/api/">Documentation API</a></li>
+                <li><a href="{{ docs_url }}/deployment/">Guide de déploiement Raspberry Pi</a></li>
+                <li><a href="mailto:support@visiontrack.com">Support technique</a></li>
+            </ul>
+        </div>
+        
+        <p style="margin-top: 30px;">
+            <strong>Besoin d'aide ?</strong><br>
+            Notre équipe est à votre disposition pour vous accompagner dans votre installation.<br>
+            📧 Email : <a href="mailto:support@visiontrack.com">support@visiontrack.com</a>
+        </p>
+        
+        <p>
+            Cordialement,<br>
+            <strong>L'équipe VisionTrack</strong>
+        </p>
+    </div>
+    
+    <div class="footer">
+        <p>© 2025 VisionTrack - Tous droits réservés</p>
+        <p>
+            <a href="#">Conditions d'utilisation</a> | 
+            <a href="#">Politique de confidentialité</a> | 
+            <a href="#">Nous contacter</a>
+        </p>
+    </div>
+</body>
+</html>

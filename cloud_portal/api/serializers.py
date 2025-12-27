@@ -73,7 +73,7 @@ class AttendanceLogSerializer(serializers.ModelSerializer):
         return value
     
     def create(self, validated_data):
-        """Crée le pointage"""
+        """Crée le pointage avec détection automatique des retards"""
         company = self.context['company']
         employee_id = validated_data.pop('employee_id')
         
@@ -82,10 +82,46 @@ class AttendanceLogSerializer(serializers.ModelSerializer):
             employee_id=employee_id
         )
         
+        # Créer le pointage
         attendance = Attendance.objects.create(
             employee=employee,
             **validated_data
         )
+        
+        # Détecter automatiquement les retards (seulement pour les ENTRÉES)
+        if attendance.attendance_type == 'ENTRÉE':
+            from companies.models import Schedule
+            try:
+                schedule = Schedule.objects.get(employee=employee)
+                arrival_time = attendance.timestamp.time()
+                expected_time = schedule.work_start_time
+                
+                # Calculer le retard en minutes
+                from datetime import datetime, timedelta
+                arrival_datetime = datetime.combine(attendance.timestamp.date(), arrival_time)
+                expected_datetime = datetime.combine(attendance.timestamp.date(), expected_time)
+                delay = (arrival_datetime - expected_datetime).total_seconds() / 60
+                
+                if delay > 0:  # En retard
+                    if delay <= 15:
+                        attendance.status = 'NORMAL'  # Tolérance de 15 min
+                    else:
+                        attendance.status = 'RETARD'
+                        # Envoyer notification email (de manière asynchrone si possible)
+                        try:
+                            from dashboard.tasks import send_late_notification
+                            send_late_notification(attendance)
+                        except Exception as e:
+                            import logging
+                            logging.getLogger(__name__).error(f"❌ Erreur notification retard: {e}")
+                elif delay < -30:  # Plus de 30 min d'avance
+                    attendance.status = 'AVANCE'
+                else:
+                    attendance.status = 'NORMAL'
+                
+            except Schedule.DoesNotExist:
+                # Pas d'horaire défini → statut normal
+                attendance.status = 'NORMAL'
         
         # Marque comme synchronisé
         from django.utils import timezone

@@ -142,17 +142,23 @@ class FaceRecognitionEngine:
         best_match = None
         min_distance = float('inf')
         
+        # Normaliser l'embedding pour comparaison cohérente
+        embedding_norm = embedding / np.linalg.norm(embedding)
+        
         for employee_id, db_embedding in self.embeddings_db.items():
-            # Distance euclidienne
-            distance = np.linalg.norm(embedding - db_embedding)
+            # Normaliser l'embedding de la base
+            db_embedding_norm = db_embedding / np.linalg.norm(db_embedding)
+            
+            # Distance euclidienne sur vecteurs normalisés
+            distance = np.linalg.norm(embedding_norm - db_embedding_norm)
             
             if distance < min_distance:
                 min_distance = distance
                 best_match = employee_id
         
-        # Convertir distance en confiance (0 = identique, 1 = différent)
-        # Seuil typique pour Facenet: ~0.6-0.7
-        confidence = 1.0 - min(min_distance / 1.0, 1.0)
+        # Avec normalisation, seuil typique: ~0.6-0.8
+        # Convertir en confiance (0 = différent, 1 = identique)
+        confidence = 1.0 - min(min_distance / 2.0, 1.0)
         
         logger.info(f"📊 Distance minimale: {min_distance:.3f} | Confiance: {confidence:.3f} | Seuil: {self.confidence_threshold}")
         
