@@ -35,3 +35,6 @@ Thumbs.db
 
 # DeepFace
 .deepface/
+
+# Agent local
+local_agent/data/
